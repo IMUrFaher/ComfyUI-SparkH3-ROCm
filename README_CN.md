@@ -8,6 +8,21 @@ MiniMax-H3 在 Windows + AMD ROCm（`gfx1201` / Radeon AI PRO R9700）上的分�
 
 ---
 
+## 设计思路与理念
+
+本仓库与 **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** 是一套协同方案，最初最迫切的目标就是：**在单张 32 GB 的 AMD Radeon AI PRO R9700（`gfx1201`，Windows + ROCm）上直接跑通 2MP / 15s 的 MiniMax-H3 视频。**
+
+- **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** 负责解决 **权重驻留与全局激活峰值墙**：将 DiT 权重收进 1.5–2.0 GB 槽环并按档削减激活（无损 `mlp` / 轻微有损 INT8 `attn` & `max`），最终把 2MP / 15s 的整机显存占用压到最低 **~20 GB 左右**。
+- **`ComfyUI-SparkH3-ROCm`（本仓库）** 负责解决 22 万+ tokens 下的 **注意力平方计算墙与 QKV 显存峰值**：
+  - 以极小且几乎无感的精度损耗为代价（视频块 `density=0.2` 稀疏路由 + 加权尾部补偿，叠加 Path B2 融合分块产流相对非融合基线 **PSNR ~70.5 dB**），**同时实现降低激活峰值（−8.84 GiB）与计算提速（1.6–1.9×）**。
+  - 提供清晰的分档选择：
+    - `off`：非融合基线（分配整张 bf16 `Q/K/V`，显存最高、速度最慢；仍走 Spark 稀疏路由）。
+    - `int8_summary`（默认）：Producer 零近似，Stage 2 用当步精确 `anchor` 从 INT8 workspace 建摘要（**显存 −8.84 GiB + 提速 1.6–1.9×**，相对 `off` PSNR `70.35–70.53 dB`）。
+    - `prev_stats`：复用上一步 `anchor` 在 Producer 阶段同步算摘要（**显存 −8.84 GiB + 提速 1.6–1.9×**，相对 `off` PSNR `70.38–70.55 dB`）。
+    - 前段热身步（`0 → start_percent`）与 `dense_blocks` 自动走稠密注意力（配合 SlotRing 走 `stream_sage`），兼顾画面结构稳定性。
+
+---
+
 ## 安装
 
 ```bash

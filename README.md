@@ -10,6 +10,21 @@ Bundles a prebuilt Windows `abi3` HIP extension (`hip/_C.abi3.pyd`) for `gfx1201
 
 ---
 
+## Motivation & Design Philosophy
+
+This repository and **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** were built together to solve one concrete goal: **running 2MP / 15s MiniMax-H3 video directly on a single 32 GB AMD Radeon AI PRO R9700 (`gfx1201`, Windows + ROCm).**
+
+- **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** tackles the **weight + activation memory walls**: it streams DiT weights inside a 1.5–2.0 GB ring and provides tiered activation reduction (lossless `mlp` → slightly lossy INT8 `attn` / `max`), bringing 2MP / 15s total VRAM down to **~20 GB**.
+- **`ComfyUI-SparkH3-ROCm` (this repo)** tackles the **quadratic attention compute & QKV memory wall** at 220k+ tokens:
+  - By trading a tiny, nearly imperceptible precision loss (block-sparse routing at `density=0.2` with weighted tail compensation, plus INT8/cached-stats fused chunked producer at **~70.5 dB PSNR** vs unfused Spark), it **cuts peak attention VRAM by 8.84 GiB** (`22.36 → 13.52 GiB`) and **accelerates attention compute by 1.6–1.9×**.
+  - Users can choose across accuracy/VRAM/speed tiers:
+    - `off`: Unfused baseline (full bf16 `Q/K/V`, highest VRAM, slowest; still uses Spark sparse routing).
+    - `int8_summary` (default): Exact current-step Producer + INT8 workspace summary in Stage 2 (**−8.84 GiB VRAM + 1.6–1.9× faster**, `70.35–70.53 dB` PSNR vs `off`).
+    - `prev_stats`: Reuses previous step's `anchor` inside Producer for fused summary (**−8.84 GiB VRAM + 1.6–1.9× faster**, `70.38–70.55 dB` PSNR vs `off`).
+    - Warmup steps (`0 → start_percent`) and `dense_blocks` automatically stay dense (handled by SlotRing's `stream_sage`).
+
+---
+
 ## Measured R9700 (`gfx1201`) Benchmarks
 
 2MP / 15s synthetic benchmark (`T = 219,544` tokens, `routed = 0.201`, AMD Radeon AI PRO R9700 32 GB, Windows + ROCm):
