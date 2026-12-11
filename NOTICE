@@ -1,0 +1,30 @@
+ComfyUI-SparkH3-ROCm
+Copyright (c) 2026 IMUrFaher
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+================================================================================
+Upstream Projects & Third-Party Attributions
+================================================================================
+
+1. ComfyKitchen (https://github.com/Comfy-Org/comfy-kitchen)
+   Copyright (c) 2025 Comfy Org. All rights reserved.
+   License: Apache License 2.0
+   The HIP Sol-Attn/Spark kernels in hip_src/ and prebuilt hip/_C.abi3.pyd are
+   derived from ComfyKitchen's HIP backend (sage_attention/sol_attn*.hip) with
+   added Path B2 chunked producer & Spark reweight kernels
+   (spark_producer_chunk, spark_chunked_stage2, spark_stage1, spark_stage2).
+
+2. MiniMax-H3-Sparse / Sol-Attn (h3_sparse_attention)
+   Files under spark_py/h3_sparse_attention/ are ported from MiniMax-H3-Sparse
+   and Sana-sol-engine (see spark_py/h3_sparse_attention/PORT_MANIFEST.json for
+   upstream commit references).
+
+3. SageAttention (https://github.com/thu-ml/SageAttention)
+   Copyright (c) 2024 by SageAttention team.
+   License: Apache License 2.0
+
+4. nanobind (https://github.com/wjakob/nanobind)
+   Copyright (c) 2022 Wenzel Jakob.
+   License: BSD-3-Clause
+   Used at build time for Python abi3 extension bindings in hip/_C.abi3.pyd.
