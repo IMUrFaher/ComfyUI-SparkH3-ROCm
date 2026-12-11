@@ -7,18 +7,23 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 Upstream Projects & Third-Party Attributions
 ================================================================================
 
-1. ComfyKitchen (https://github.com/Comfy-Org/comfy-kitchen)
+1. Spark-H3 (https://github.com/zechengtang/Spark-H3)
+   Paper: https://arxiv.org/abs/2611.24256
+   Blog:  https://zechengtang.github.io/Spark-H3/
+   License: Apache License 2.0
+   This repository is an AMD ROCm / HIP port of Spark-H3 (originally targeting
+   NVIDIA CUDA) with fused chunked-producer HIP kernels for RDNA4 (gfx1201).
+   Files under spark_py/h3_sparse_attention/ are derived from Spark-H3
+   (upstream commit 916ee61e195d1196cac1d3c2b659671729de9d39; see
+   spark_py/h3_sparse_attention/PORT_MANIFEST.json for per-file provenance).
+
+2. ComfyKitchen (https://github.com/Comfy-Org/comfy-kitchen)
    Copyright (c) 2025 Comfy Org. All rights reserved.
    License: Apache License 2.0
    The HIP Sol-Attn/Spark kernels in hip_src/ and prebuilt hip/_C.abi3.pyd are
    derived from ComfyKitchen's HIP backend (sage_attention/sol_attn*.hip) with
-   added Path B2 chunked producer & Spark reweight kernels
+   added fused chunked-producer & Spark reweight kernels
    (spark_producer_chunk, spark_chunked_stage2, spark_stage1, spark_stage2).
-
-2. MiniMax-H3-Sparse / Sol-Attn (h3_sparse_attention)
-   Files under spark_py/h3_sparse_attention/ are ported from MiniMax-H3-Sparse
-   and Sana-sol-engine (see spark_py/h3_sparse_attention/PORT_MANIFEST.json for
-   upstream commit references).
 
 3. SageAttention (https://github.com/thu-ml/SageAttention)
    Copyright (c) 2024 by SageAttention team.

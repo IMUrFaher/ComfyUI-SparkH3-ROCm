@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-sparkh3-rocm"
-description = "Spark-H3 chunked sparse attention (fused Path B2 HIP kernels) for MiniMax-H3 on Windows + AMD ROCm (gfx1201 / Radeon AI PRO R9700)."
+description = "AMD ROCm / HIP port of Spark-H3 sparse attention with fused chunked-producer kernels for MiniMax-H3 on Windows + AMD ROCm (gfx1201 / Radeon AI PRO R9700)."
 version = "1.0.0"
 license = { file = "LICENSE" }
 readme = "README.md"

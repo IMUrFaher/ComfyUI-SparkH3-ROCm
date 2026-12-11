@@ -2,9 +2,11 @@
 
 [English](README.md) | [简体中文](README_CN.md)
 
-MiniMax-H3 在 Windows + AMD ROCm（`gfx1201` / Radeon AI PRO R9700）上的分块稀疏注意力（Spark-H3）自定义节点，内置自编译的 HIP B2 融合分块核（`hip/_C.abi3.pyd`）与完整改动的 HIP 源码（[`hip_src/`](hip_src/)），**零 ComfyUI 核心源码修改、零 venv `comfy_kitchen` 覆写**，且已与 `comfy_kitchen.backends.hip` 内部私有符号解耦（实测兼容 `comfy-kitchen 0.2.42 / 0.2.43` 与 `ComfyUI v0.48.2`）。
+**[Spark-H3](https://github.com/zechengtang/Spark-H3)**（[论文 arXiv:2611.24256](https://arxiv.org/abs/2611.24256) · [技术博客](https://zechengtang.github.io/Spark-H3/)）的 **AMD ROCm / HIP 移植与融合分块产流优化版**，面向 MiniMax-H3（Windows + AMD ROCm `gfx1201` / Radeon AI PRO R9700），内置自编译的融合分块 HIP 核（`hip/_C.abi3.pyd`）与完整改动的 HIP 源码（[`hip_src/`](hip_src/)），**零 ComfyUI 核心源码修改、零 venv `comfy_kitchen` 覆写**，且已与 `comfy_kitchen.backends.hip` 内部私有符号解耦（实测兼容 `comfy-kitchen 0.2.42 / 0.2.43` 与 `ComfyUI v0.48.2`）。
 
-> 配合 **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** 使用时自动激活路径 B2 融合分块 Producer，全程不分配整张 `Q / K / V`。
+> **上游说明**：原版 Spark-H3（[zechengtang/Spark-H3](https://github.com/zechengtang/Spark-H3)，Apache-2.0）面向 NVIDIA CUDA（SM80–SM120）。本仓库基于 [ComfyKitchen](https://github.com/Comfy-Org/comfy-kitchen) 的 Sol-Attn HIP 后端将其移植到 AMD ROCm / HIP，并新增面向 RDNA4（`gfx1201`）的融合分块 Producer 内核（`spark_producer_chunk` / `spark_chunked_stage2`）。
+
+> 配合 **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** 使用时自动激活融合分块 Producer，全程不分配整张 `Q / K / V`。
 
 ---
 
@@ -14,7 +16,7 @@ MiniMax-H3 在 Windows + AMD ROCm（`gfx1201` / Radeon AI PRO R9700）上的分�
 
 - **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** 负责解决 **权重驻留与全局激活峰值墙**：将 DiT 权重收进 1.5–2.0 GB 槽环并按档削减激活（无损 `mlp` / 轻微有损 INT8 `attn` & `max`），最终把 2MP / 15s 的整机显存占用压到最低 **~20 GB 左右**。
 - **`ComfyUI-SparkH3-ROCm`（本仓库）** 负责解决 22 万+ tokens 下的 **注意力平方计算墙与 QKV 显存峰值**：
-  - 以极小且几乎无感的精度损耗为代价（视频块 `density=0.2` 稀疏路由 + 加权尾部补偿，叠加 Path B2 融合分块产流相对非融合基线 **PSNR ~70.5 dB**），**同时实现降低激活峰值（−8.84 GiB）与计算提速（1.6–1.9×）**。
+  - 以极小且几乎无感的精度损耗为代价（视频块 `density=0.2` 稀疏路由 + 加权尾部补偿，叠加融合分块产流相对非融合基线 **PSNR ~70.5 dB**），**同时实现降低激活峰值（−8.84 GiB）与计算提速（1.6–1.9×）**。
   - 提供清晰的分档选择：
     - `off`：非融合基线（分配整张 bf16 `Q/K/V`，显存最高、速度最慢；仍走 Spark 稀疏路由）。
     - `int8_summary`（默认）：Producer 零近似，Stage 2 用当步精确 `anchor` 从 INT8 workspace 建摘要（**显存 −8.84 GiB + 提速 1.6–1.9×**，相对 `off` PSNR `70.35–70.53 dB`）。
@@ -51,7 +53,7 @@ Windows `gfx1201`（Radeon AI PRO R9700 / RX 9070 系列）开箱即用，无需
 
 ---
 
-## 2. 路径 B2：融合分块 Producer 架构
+## 2. 融合分块 Producer 架构
 
 ### 目录结构
 - `__init__.py`：`SparkH3Attention` 节点、`SparkPatch`、`_sinks()`、每 `(block_index, cfg_slot)` 统计缓存（新轮/`ON_CLEANUP` 自动清空）。
@@ -96,6 +98,11 @@ $$\text{有效计算占比} \approx \frac{n_{\text{prefix}} + \text{density} \cd
 
 ---
 
-## 5. 开源许可
+## 5. 开源许可与上游致谢
 
 本项目采用 **Apache License 2.0**（见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)）。
+
+致谢以下上游项目：
+- **[Spark-H3](https://github.com/zechengtang/Spark-H3)**（[arXiv:2611.24256](https://arxiv.org/abs/2611.24256) · [技术博客](https://zechengtang.github.io/Spark-H3/)，Apache-2.0）：MiniMax-H3 自适应块稀疏注意力算法与参考实现
+- **[ComfyKitchen](https://github.com/Comfy-Org/comfy-kitchen)**（Apache-2.0）：AMD ROCm / HIP Sol-Attn 内核基座
+- **[SageAttention](https://github.com/thu-ml/SageAttention)**（Apache-2.0）

@@ -83,7 +83,7 @@ class SparkPatch:
                 self._reblock_warned = True
                 LOGGER.warning(
                     "[spark-h3] reblock=True is incompatible with chunked_producer=%s; "
-                    "falling back to full bf16 Q/K/V (set reblock=False to enable chunked B2)",
+                    "falling back to full bf16 Q/K/V (set reblock=False to enable fused chunked producer)",
                     mode,
                 )
             return "off"

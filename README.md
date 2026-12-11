@@ -2,11 +2,13 @@
 
 [English](README.md) | [简体中文](README_CN.md)
 
-**Chunked Spark-H3 sparse attention (fused Path B2 HIP kernels) for MiniMax-H3 on Windows + AMD ROCm (`gfx1201` / Radeon AI PRO R9700) — zero ComfyUI core edits, zero `comfy-kitchen` site-packages edits.**
+**AMD ROCm / HIP port of [Spark-H3](https://github.com/zechengtang/Spark-H3) ([paper](https://arxiv.org/abs/2611.24256) · [blog](https://zechengtang.github.io/Spark-H3/)) with fused chunked-producer HIP kernels for MiniMax-H3 on Windows + AMD ROCm (`gfx1201` / Radeon AI PRO R9700) — zero ComfyUI core edits, zero `comfy-kitchen` site-packages edits.**
+
+> **Upstream**: Original Spark-H3 ([zechengtang/Spark-H3](https://github.com/zechengtang/Spark-H3), Apache-2.0) targets NVIDIA CUDA (SM80–SM120). This repository ports Spark-H3 to AMD ROCm / HIP on top of [ComfyKitchen](https://github.com/Comfy-Org/comfy-kitchen)'s Sol-Attn HIP backend and adds fused chunked-producer kernels (`spark_producer_chunk` / `spark_chunked_stage2`) for RDNA4 (`gfx1201`).
 
 Bundles a prebuilt Windows `abi3` HIP extension (`hip/_C.abi3.pyd`) for `gfx1201` plus the full modified HIP C++ sources (`hip_src/`) for rebuilding on Linux or other RDNA3/4 GPUs. Fully decoupled from `comfy_kitchen.backends.hip` private internals (verified on `comfy-kitchen 0.2.42` and `0.2.43` + `ComfyUI v0.48.2`).
 
-> Pairs natively with **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** to stream 64-aligned QKV chunks directly into the B2 fused HIP producer without ever materializing full bf16 `Q / K / V`.
+> Pairs natively with **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-SlotRing)** to stream 64-aligned QKV chunks directly into the fused HIP chunked producer without ever materializing full bf16 `Q / K / V`.
 
 ---
 
@@ -49,7 +51,7 @@ This repository and **[ComfyUI-SlotRing](https://github.com/IMUrFaher/ComfyUI-Sl
 | **ComfyUI** | `v0.48.2` | Zero core edits |
 | **PyTorch (ROCm)** | `2.15.0a0+rocm10.2` | Windows ROCm |
 | **comfy-kitchen** | `0.2.42` & `0.2.43` | Decoupled from `comfy_kitchen.backends.hip` private helpers |
-| **ComfyUI-SlotRing** | `v1.0.0` | Required to unlock chunked Path B2 (`int8_summary` / `prev_stats`) |
+| **ComfyUI-SlotRing** | `v1.0.0` | Required to unlock fused chunked producer (`int8_summary` / `prev_stats`) |
 
 ---
 
@@ -83,7 +85,7 @@ Insert **`SparkH3Attention`** after **`SlotRingEnable`** (and `ModelAttentionBac
 
 ---
 
-## Architecture: Path B2 Fused Chunked Producer
+## Architecture: Fused Chunked Producer
 
 - `__init__.py`: `SparkH3Attention` node, `SparkPatch`, `_sinks()`, and per-`(block_index, cfg_slot)` stats cache (auto-cleared per run / `ON_CLEANUP`).
 - `spark_hip.py`:
@@ -117,4 +119,4 @@ See [`hip_src/BUILD.md`](hip_src/BUILD.md) for full CMake + ROCm instructions to
 
 Licensed under **Apache License 2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
 
-Built on top of [ComfyKitchen](https://github.com/Comfy-Org/comfy-kitchen), MiniMax-H3-Sparse / Sol-Attn, and [SageAttention](https://github.com/thu-ml/SageAttention).
+Built on top of **[Spark-H3](https://github.com/zechengtang/Spark-H3)** ([arXiv:2611.24256](https://arxiv.org/abs/2611.24256) · [blog](https://zechengtang.github.io/Spark-H3/)), **[ComfyKitchen](https://github.com/Comfy-Org/comfy-kitchen)**, and **[SageAttention](https://github.com/thu-ml/SageAttention)**.
